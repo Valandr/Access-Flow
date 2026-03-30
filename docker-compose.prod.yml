@@ -1,0 +1,93 @@
+services:
+  edge:
+    image: caddy:2.10-alpine
+    container_name: accessflow-edge
+    restart: unless-stopped
+    depends_on:
+      frontend:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    environment:
+      ACCESSFLOW_DOMAIN: ${ACCESSFLOW_DOMAIN}
+      CADDY_EMAIL: ${CADDY_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/edge/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+    container_name: accessflow-api
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${APP_ENV:-Production}
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      API_CORS_ORIGINS: ${API_CORS_ORIGINS}
+      Jwt__Issuer: ${JWT_ISSUER}
+      Jwt__Audience: ${JWT_AUDIENCE}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      RateLimiting__Login__PermitLimit: ${RATE_LIMIT_LOGIN_PERMIT_LIMIT:-5}
+      RateLimiting__Login__WindowSeconds: ${RATE_LIMIT_LOGIN_WINDOW_SECONDS:-60}
+      RateLimiting__Login__QueueLimit: ${RATE_LIMIT_LOGIN_QUEUE_LIMIT:-0}
+      Infrastructure__ApplyMigrationsOnStartup: ${Infrastructure__ApplyMigrationsOnStartup:-false}
+      Infrastructure__SeedDemoData: ${Infrastructure__SeedDemoData:-false}
+      ConnectionStrings__SqlServer: ${ConnectionStrings__SqlServer}
+      ConnectionStrings__Redis: ${ConnectionStrings__Redis}
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://127.0.0.1:8080/health/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  migrate:
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${APP_ENV:-Production}
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      API_CORS_ORIGINS: ${API_CORS_ORIGINS}
+      Jwt__Issuer: ${JWT_ISSUER}
+      Jwt__Audience: ${JWT_AUDIENCE}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      RateLimiting__Login__PermitLimit: ${RATE_LIMIT_LOGIN_PERMIT_LIMIT:-5}
+      RateLimiting__Login__WindowSeconds: ${RATE_LIMIT_LOGIN_WINDOW_SECONDS:-60}
+      RateLimiting__Login__QueueLimit: ${RATE_LIMIT_LOGIN_QUEUE_LIMIT:-0}
+      Infrastructure__ApplyMigrationsOnStartup: "false"
+      Infrastructure__SeedDemoData: ${Infrastructure__SeedDemoData:-false}
+      ConnectionStrings__SqlServer: ${ConnectionStrings__SqlServer}
+      ConnectionStrings__Redis: ${ConnectionStrings__Redis}
+    command: ["--migrate-only"]
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+    container_name: accessflow-frontend
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  caddy-data:
+  caddy-config:

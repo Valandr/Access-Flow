@@ -1,0 +1,13 @@
+{
+  "name": "accessflow",
+  "private": true,
+  "scripts": {
+    "prepare": "husky",
+    "lint": "npm --prefix src/frontend run lint",
+    "typecheck": "npm --prefix src/frontend run typecheck",
+    "test": "npm --prefix src/frontend run test"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7"
+  }
+}

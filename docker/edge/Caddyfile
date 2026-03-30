@@ -1,0 +1,25 @@
+{
+  email {$CADDY_EMAIL}
+}
+
+{$ACCESSFLOW_DOMAIN} {
+  encode gzip zstd
+
+  @edge_health path /healthz
+  handle @edge_health {
+    respond "ok" 200
+  }
+
+  @api_health path /health /health/live /health/ready
+  handle @api_health {
+    reverse_proxy api:8080
+  }
+
+  handle /api/* {
+    reverse_proxy api:8080
+  }
+
+  handle {
+    reverse_proxy frontend:80
+  }
+}

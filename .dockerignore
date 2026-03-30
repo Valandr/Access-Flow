@@ -1,0 +1,13 @@
+.git
+.github
+.husky
+.codex
+node_modules
+src/frontend/node_modules
+src/frontend/dist
+src/backend/**/bin
+src/backend/**/obj
+docs/generated
+*.user
+*.swp
+*.swo

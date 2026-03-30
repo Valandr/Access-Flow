@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AccessFlow.Application\AccessFlow.Application.csproj" />
+    <ProjectReference Include="..\AccessFlow.Domain\AccessFlow.Domain.csproj" />
+  </ItemGroup>
+</Project>

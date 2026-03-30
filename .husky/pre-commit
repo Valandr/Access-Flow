@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+./.husky/scripts/block-env-files.sh
+./.husky/scripts/block-console-log.sh
