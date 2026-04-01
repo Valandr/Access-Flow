@@ -1,0 +1,4 @@
+interface:
+  display_name: "Code Hygiene"
+  short_description: "Check and enforce clean code rules"
+  default_prompt: "Use $code-hygiene to inspect this repository for code hygiene issues, apply safe fixes, and report what still needs refactoring."

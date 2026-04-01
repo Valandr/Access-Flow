@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review Checklist"
+  short_description: "Review code with a strict checklist"
+  default_prompt: "Use $review-checklist to review this change set against the full checklist, apply safe fixes when justified, and return blockers, important points, suggestions, nits, and verdict."
