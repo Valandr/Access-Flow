@@ -7,6 +7,7 @@ namespace AccessFlow.Domain.Entities;
 public sealed class AccessRequest : Entity, IAggregateRoot
 {
     private readonly List<AccessRequestHistoryEntry> _history = [];
+    private readonly List<AccessRequestHistoryEntry> _pendingHistory = [];
 
     private AccessRequest()
     {
@@ -53,12 +54,13 @@ public sealed class AccessRequest : Entity, IAggregateRoot
 
     public string? ReviewComment { get; private set; }
 
-    public IReadOnlyCollection<AccessRequestHistoryEntry> History => _history.AsReadOnly();
+    public IReadOnlyCollection<AccessRequestHistoryEntry> History => _history.Concat(_pendingHistory).OrderBy(entry => entry.OccurredAtUtc).ToArray();
 
     public void LoadHistory(IEnumerable<AccessRequestHistoryEntry> historyEntries)
     {
         _history.Clear();
         _history.AddRange(historyEntries.OrderBy(entry => entry.OccurredAtUtc));
+        _pendingHistory.Clear();
     }
 
     public void UpdateDraft(Guid actorUserId, string justification, DateTime occurredAtUtc)
@@ -134,8 +136,9 @@ public sealed class AccessRequest : Entity, IAggregateRoot
 
     public IReadOnlyCollection<AccessRequestHistoryEntry> FlushHistory()
     {
-        var snapshot = _history.ToArray();
-        _history.Clear();
+        var snapshot = _pendingHistory.ToArray();
+        _history.AddRange(snapshot);
+        _pendingHistory.Clear();
         return snapshot;
     }
 
@@ -177,7 +180,7 @@ public sealed class AccessRequest : Entity, IAggregateRoot
         AccessRequestStatus toStatus,
         string? comment)
     {
-        _history.Add(new AccessRequestHistoryEntry(Id, action, actorUserId, actorRole, occurredAtUtc, fromStatus, toStatus, comment));
+        _pendingHistory.Add(new AccessRequestHistoryEntry(Id, action, actorUserId, actorRole, occurredAtUtc, fromStatus, toStatus, comment));
     }
 
     private static string RequireText(string value, string paramName, int maxLength)
