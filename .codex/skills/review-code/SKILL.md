@@ -13,6 +13,7 @@ Review code like a senior engineer.
 5. Check architecture violations
 6. Check code readability
 7. Identify risky patterns
+8. When a change set mixes independent subjects, recommend separate branches and separate PRs so review, merge, and rollback can happen independently if needed
 
 ## Output format
 

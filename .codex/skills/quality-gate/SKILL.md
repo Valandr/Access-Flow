@@ -13,6 +13,7 @@ Run and enforce project quality checks.
 5. Run build
 6. Fix errors when possible
 7. Re-run checks until stable
+8. If the work spans unrelated subjects, recommend splitting it into separate branches or PRs so review, merge, and rollback stay independent when needed
 
 ## Output format
 
