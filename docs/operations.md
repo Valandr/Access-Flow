@@ -7,7 +7,7 @@ Environnements cibles:
 - `PreProduction`
 - `Production`
 
-Le backend utilise maintenant SQL Server comme stockage principal.
+Le backend utilise maintenant PostgreSQL comme stockage principal.
 Le chemin de deploiement cible en ligne repose sur Docker Compose en production, ou sur Azure App Service avec les memes variables.
 
 ## Prerequis
@@ -25,9 +25,10 @@ npm install
 npm --prefix src/frontend install
 ```
 
-2. Lancer l'API:
+2. Appliquer les migrations puis lancer l'API:
 
 ```bash
+make backend-migrate
 dotnet run --project src/backend/AccessFlow.API
 ```
 
@@ -37,7 +38,7 @@ dotnet run --project src/backend/AccessFlow.API
 npm --prefix src/frontend run dev
 ```
 
-4. Ouvrir le frontend et se connecter avec un compte demo.
+4. Ouvrir le frontend et se connecter avec un compte demo local si `Infrastructure__SeedDemoData=true`.
 
 ## Demarrage local Docker
 
@@ -62,9 +63,15 @@ docker compose up --build
 
 ## Comptes demo
 
+Les comptes suivants sont strictement reserves au developpement local seedé:
 - `employee@accessflow.local` / `Employee123!`
 - `manager@accessflow.local` / `Manager123!`
 - `admin@accessflow.local` / `Admin123!`
+
+Regles:
+- ne jamais reutiliser ces identifiants hors developpement local
+- desactiver `Infrastructure__SeedDemoData` en `PreProduction` et `Production`
+- ne jamais exposer ces comptes dans une documentation client ou un environnement partage
 
 ## Configuration
 
@@ -79,7 +86,7 @@ Variables attendues:
 - `Infrastructure__SeedDemoData`
 - `Infrastructure__ApplyMigrationsOnStartup`
 - `API_CORS_ORIGINS`
-- `ConnectionStrings__SqlServer`
+- `ConnectionStrings__Postgres`
 - `ConnectionStrings__Redis`
 - `VITE_API_BASE_URL`
 - `ACCESSFLOW_DOMAIN`
@@ -109,7 +116,17 @@ En flux tout-Docker, utiliser:
 make docker-migrate
 ```
 
-La commande demarre `sqlserver` et `redis`, puis execute le service Compose `migrate` dans le meme reseau Docker que l'API.
+La commande demarre `postgres` et `redis`, puis execute le service Compose `migrate` dans le meme reseau Docker que l'API.
+
+## Transition vers PostgreSQL
+
+Le remplacement de l'ancien stockage par PostgreSQL est une rupture volontaire.
+
+Implications:
+- aucune migration de donnees SQL Server -> PostgreSQL n'est maintenue dans ce depot
+- un environnement existant doit etre recree sur une base PostgreSQL vide
+- seules les donnees de demonstration locales sont recreees automatiquement si `Infrastructure__SeedDemoData=true`
+- `PreProduction` et `Production` doivent etre traites comme des environnements PostgreSQL neufs
 
 ## Journalisation
 
@@ -138,12 +155,12 @@ Surveillance minimale recommandee:
 ## Sauvegardes
 
 Sauvegardes minimales a mettre en place avant production:
-- dump SQL Server quotidien avec retention
+- dump PostgreSQL quotidien avec retention
 - sauvegarde des volumes Docker `caddy-data` et `caddy-config`
 - export regulier des secrets depuis le gestionnaire de secrets de la plateforme
 - test de restauration au moins une fois par sprint
 
-La procedure de backup ci-dessus est obligatoire, car les donnees metier sont maintenant stockees dans SQL Server.
+La procedure de backup ci-dessus est obligatoire, car les donnees metier sont maintenant stockees dans PostgreSQL.
 
 ## Verification locale
 
@@ -157,7 +174,9 @@ make ci
 make update-docs
 ```
 
-`make test` execute les runners `AccessFlow.Domain.Tests` et `AccessFlow.Application.Tests`.
+`make test` execute `dotnet test` sur la solution backend et produit des resultats `TRX` dans `TestResults/`.
+Si le terminal utilise un sandbox qui bloque les sockets ou pipes locaux du runner .NET, il faut autoriser l'execution hors sandbox pour `make test` au lieu d'introduire un runner alternatif.
+La CI GitHub Actions reste la verification independante de reference et conserve les artefacts de test backend.
 `make update-docs` regenere `docs/generated/backend-inventory.md`.
 
 ## Incidents

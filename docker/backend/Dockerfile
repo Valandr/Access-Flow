@@ -6,6 +6,8 @@ COPY src/backend/AccessFlow.Domain/AccessFlow.Domain.csproj ./src/backend/Access
 COPY src/backend/AccessFlow.Application/AccessFlow.Application.csproj ./src/backend/AccessFlow.Application/
 COPY src/backend/AccessFlow.Infrastructure/AccessFlow.Infrastructure.csproj ./src/backend/AccessFlow.Infrastructure/
 COPY src/backend/AccessFlow.API/AccessFlow.API.csproj ./src/backend/AccessFlow.API/
+COPY src/backend/AccessFlow.Domain.Tests/AccessFlow.Domain.Tests.csproj ./src/backend/AccessFlow.Domain.Tests/
+COPY src/backend/AccessFlow.Application.Tests/AccessFlow.Application.Tests.csproj ./src/backend/AccessFlow.Application.Tests/
 RUN dotnet restore src/backend/AccessFlow.sln
 
 COPY src/backend ./src/backend

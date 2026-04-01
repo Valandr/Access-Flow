@@ -14,7 +14,7 @@ Le depot fournit maintenant une implementation metier runnable avec:
 - cache distribue optionnel des listes de ressources
 - frontend Vue branche sur l'API
 - conteneurisation backend/frontend et compose de production avec terminaison HTTPS
-- persistance SQL Server via EF Core avec migrations pilotables explicitement
+- persistance PostgreSQL via EF Core avec migrations pilotables explicitement
 - tests de logique metier executes via `make test`
 - inventaire backend genere via `make update-docs`
 
@@ -82,15 +82,9 @@ Le frontend Vue expose:
 - detail de demande avec actions contextuelles
 - panneau admin pour ressources et audit
 
-## Comptes de demo
-
-- `employee@accessflow.local` / `Employee123!`
-- `manager@accessflow.local` / `Manager123!`
-- `admin@accessflow.local` / `Admin123!`
-
 ## Lancement local sans Docker
 
-Le backend utilise maintenant SQL Server comme stockage principal. Avant `dotnet run`, il faut disposer d'une instance SQL Server accessible par `ConnectionStrings__SqlServer`.
+Le backend utilise maintenant PostgreSQL comme stockage principal. Avant `dotnet run`, il faut disposer d'une instance PostgreSQL accessible par `ConnectionStrings__Postgres`.
 
 1. Installer les dependances frontend:
 
@@ -107,6 +101,7 @@ dotnet run --project src/backend/AccessFlow.API
 ```
 
 L'API demarre par defaut sur `http://localhost:8080`.
+La cle JWT de developpement integree n'est acceptee qu'en environnement `Development`. En `PreProduction` et `Production`, `JWT_SIGNING_KEY` doit etre surchargee avec un secret unique d'au moins 32 caracteres, sinon l'API refuse de demarrer.
 
 3. Lancer le frontend:
 
@@ -114,7 +109,15 @@ L'API demarre par defaut sur `http://localhost:8080`.
 npm --prefix src/frontend run dev
 ```
 
-4. Configurer le frontend si besoin avec:
+4. Se connecter avec un compte demo seedé localement si `Infrastructure__SeedDemoData=true`:
+
+- `employee@accessflow.local` / `Employee123!`
+- `manager@accessflow.local` / `Manager123!`
+- `admin@accessflow.local` / `Admin123!`
+
+Ces identifiants sont strictement reserves au developpement local seedé. Ils ne doivent jamais etre repris en preproduction, production, documentation client ou captures partagees.
+
+5. Configurer le frontend si besoin avec:
 
 ```bash
 VITE_API_BASE_URL=http://localhost:8080/api/v1
@@ -156,7 +159,7 @@ Preparation:
 - `API_CORS_ORIGINS=https://<votre-domaine>`
 - `VITE_API_BASE_URL=/api/v1`
 - `JWT_SIGNING_KEY`
-- `ConnectionStrings__SqlServer`
+- `ConnectionStrings__Postgres`
 - `ConnectionStrings__Redis`
 3. Ouvrir les ports `80` et `443`.
 
@@ -185,13 +188,24 @@ Variables importantes:
 - `RateLimiting__Login__WindowSeconds` via `RATE_LIMIT_LOGIN_WINDOW_SECONDS`
 - `Infrastructure__SeedDemoData`
 - `API_CORS_ORIGINS`
-- `ConnectionStrings__SqlServer`
+- `ConnectionStrings__Postgres`
 - `ConnectionStrings__Redis`
 - `VITE_API_BASE_URL`
 - `ACCESSFLOW_DOMAIN`
 - `CADDY_EMAIL`
 
-Le backend n'utilise plus de persistance memoire pour le runtime applicatif. SQL Server est maintenant requis pour conserver utilisateurs, ressources, demandes, historique et audit entre redemarrages.
+Le backend n'utilise plus de persistance memoire pour le runtime applicatif. PostgreSQL est maintenant requis pour conserver utilisateurs, ressources, demandes, historique et audit entre redemarrages.
+La valeur par defaut de `Jwt__SigningKey` est strictement reservee au developpement local.
+
+## Transition vers PostgreSQL
+
+Le passage a PostgreSQL est traite comme une rupture assumee.
+
+Regles:
+- aucune migration de donnees SQL Server -> PostgreSQL n'est fournie dans ce depot
+- les environnements existants doivent etre reprovisionnes sur une base PostgreSQL vide
+- seules les donnees de demonstration locales peuvent etre recreees automatiquement via `Infrastructure__SeedDemoData=true`
+- `PreProduction` et `Production` doivent etre consideres comme de nouveaux environnements PostgreSQL
 
 ## Commandes utiles
 
@@ -208,6 +222,17 @@ make ci
 make update-docs
 ```
 
+## Execution locale des tests backend
+
+La commande de reference reste `make test`, qui s'appuie sur `dotnet test`.
+
+Sur un terminal local classique, elle doit etre executee telle quelle.
+Dans certains terminaux sandboxes ou environnements agentiques, le runner .NET peut echouer a ouvrir ses canaux IPC locaux. Dans ce cas:
+- autoriser l'execution hors sandbox pour `make test` ou `dotnet test`
+- conserver GitHub Actions comme confirmation independante de la quality gate backend
+
+La CI ne remplace pas l'execution locale quand elle est possible, mais elle sert de filet de verification reproductible quand l'environnement interactif impose des restrictions IPC.
+
 ## CI/CD
 
 La pipeline GitHub Actions [`.github/workflows/ci.yml`](/Users/valandriani/Code/Projets/AccessFlow/.github/workflows/ci.yml) execute:
@@ -217,6 +242,8 @@ La pipeline GitHub Actions [`.github/workflows/ci.yml`](/Users/valandriani/Code/
 - build frontend
 - build et publish backend
 - build des images Docker backend et frontend
+
+La job backend publie aussi les resultats de test `TRX` comme artefacts CI pour faciliter le diagnostic si l'execution locale est contrainte par un sandbox.
 
 Promotion recommandee:
 1. `feature/*` ou `fix/*` vers `develop`
