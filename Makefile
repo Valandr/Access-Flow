@@ -7,7 +7,7 @@ help:
 		"Available targets:" \
 		"  make lint              Run repository lint checks" \
 		"  make typecheck         Run repository type checks" \
-		"  make test              Run repository tests" \
+		"  make test              Run repository tests (requires local IPC support for dotnet test)" \
 		"  make frontend-build    Build the Vue frontend" \
 		"  make backend-restore   Restore backend projects" \
 		"  make backend-migrate   Apply backend SQL migrations explicitly" \
@@ -30,10 +30,9 @@ typecheck: frontend-typecheck backend-build
 
 test:
 	@if command -v dotnet >/dev/null 2>&1; then \
-		DOTNET_CLI_HOME=/tmp DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 dotnet restore src/backend/AccessFlow.Domain.Tests/AccessFlow.Domain.Tests.csproj; \
-		DOTNET_CLI_HOME=/tmp DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 dotnet restore src/backend/AccessFlow.Application.Tests/AccessFlow.Application.Tests.csproj; \
-		DOTNET_CLI_HOME=/tmp DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 dotnet run --project src/backend/AccessFlow.Domain.Tests/AccessFlow.Domain.Tests.csproj --no-restore; \
-		DOTNET_CLI_HOME=/tmp DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 dotnet run --project src/backend/AccessFlow.Application.Tests/AccessFlow.Application.Tests.csproj --no-restore; \
+		echo "Running backend tests with dotnet test. In sandboxed terminals, allow unsandboxed execution if local IPC sockets are blocked."; \
+		DOTNET_CLI_HOME=/tmp DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 dotnet restore src/backend/AccessFlow.sln --disable-build-servers; \
+		DOTNET_CLI_HOME=/tmp DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 dotnet test src/backend/AccessFlow.sln --no-restore --disable-build-servers --nologo --verbosity minimal --results-directory TestResults --logger "trx;LogFilePrefix=backend-tests" --blame-hang-timeout 2m; \
 	else \
 		echo "backend tests skipped: dotnet SDK not installed"; \
 	fi
@@ -95,7 +94,7 @@ backend-publish:
 
 docker-migrate:
 	@if command -v docker >/dev/null 2>&1; then \
-		docker compose up -d sqlserver redis; \
+		docker compose up -d postgres redis; \
 		docker compose run --rm migrate; \
 	else \
 		echo "docker migrate skipped: docker not installed"; \

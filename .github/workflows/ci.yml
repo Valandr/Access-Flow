@@ -51,6 +51,14 @@ jobs:
       - name: Run backend tests
         run: make test
 
+      - name: Upload backend test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: TestResults/*.trx
+          if-no-files-found: warn
+
       - name: Publish backend
         run: make backend-publish
 
