@@ -47,3 +47,6 @@ Thumbs.db
 # Local test artifacts
 playwright-report/
 test-results/
+
+# Local private notes and credentials
+.local/

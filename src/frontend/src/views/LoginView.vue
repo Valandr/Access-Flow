@@ -6,12 +6,8 @@
       </p>
       <h1>Requests, approvals and audit without the ceremony.</h1>
       <p>
-        Use one of the demo accounts to explore the MVP:
-        <strong>employee@accessflow.local</strong>,
-        <strong>manager@accessflow.local</strong>,
-        <strong>admin@accessflow.local</strong>.
+        Sign in with a provisioned account to explore request workflows, approvals and audit operations.
       </p>
-      <p>Passwords: <strong>Employee123!</strong>, <strong>Manager123!</strong>, <strong>Admin123!</strong>.</p>
     </section>
 
     <BaseCard>
