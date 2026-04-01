@@ -73,7 +73,8 @@ backend-restore:
 
 backend-build:
 	@if command -v dotnet >/dev/null 2>&1; then \
-		DOTNET_CLI_HOME=/tmp DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 dotnet msbuild src/backend/AccessFlow.API/AccessFlow.API.csproj /t:Compile /p:UseSharedCompilation=false /m:1 /v:minimal; \
+		DOTNET_CLI_HOME=/tmp DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 dotnet restore src/backend/AccessFlow.sln --disable-build-servers; \
+		DOTNET_CLI_HOME=/tmp DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 dotnet build src/backend/AccessFlow.API/AccessFlow.API.csproj --no-restore --disable-build-servers --nologo --verbosity minimal /p:UseSharedCompilation=false; \
 	else \
 		echo "backend build skipped: dotnet SDK not installed"; \
 	fi
@@ -87,7 +88,8 @@ backend-migrate:
 
 backend-publish:
 	@if command -v dotnet >/dev/null 2>&1; then \
-		DOTNET_CLI_HOME=/tmp DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 dotnet publish src/backend/AccessFlow.API/AccessFlow.API.csproj -c Release -o /tmp/accessflow-api-publish /p:UseAppHost=false; \
+		DOTNET_CLI_HOME=/tmp DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 dotnet restore src/backend/AccessFlow.sln --disable-build-servers; \
+		DOTNET_CLI_HOME=/tmp DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 dotnet publish src/backend/AccessFlow.API/AccessFlow.API.csproj -c Release -o /tmp/accessflow-api-publish --no-restore --disable-build-servers --nologo --verbosity minimal /p:UseAppHost=false; \
 	else \
 		echo "backend publish skipped: dotnet SDK not installed"; \
 	fi
