@@ -48,5 +48,5 @@ Thumbs.db
 playwright-report/
 test-results/
 
-# Local-only notes and credentials
+# Local private notes and credentials
 .local/

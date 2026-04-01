@@ -8,12 +8,6 @@
       <p>
         Sign in with a provisioned account to explore request workflows, approvals and audit operations.
       </p>
-      <p>
-        For local seeded development only:
-        <strong>employee@accessflow.local / Employee123!</strong>,
-        <strong>manager@accessflow.local / Manager123!</strong>,
-        <strong>admin@accessflow.local / Admin123!</strong>.
-      </p>
     </section>
 
     <BaseCard>
