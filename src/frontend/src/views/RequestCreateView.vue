@@ -15,11 +15,26 @@
         class="form"
         @submit.prevent="submit"
       >
+        <p
+          v-if="resourcesLoading"
+          class="state-panel"
+        >
+          Loading active resources...
+        </p>
+
+        <p
+          v-else-if="!resources.length"
+          class="state-panel"
+        >
+          No active resources are available right now. Contact an administrator before creating a request.
+        </p>
+
         <label>
           Resource
           <select
             v-model="resourceId"
             required
+            :disabled="resourcesLoading || !resources.length"
           >
             <option
               disabled
@@ -53,7 +68,10 @@
           {{ error }}
         </p>
 
-        <BaseButton :disabled="loading">
+        <BaseButton
+          type="submit"
+          :disabled="loading || resourcesLoading || !resources.length"
+        >
           {{ loading ? 'Creating...' : 'Create draft' }}
         </BaseButton>
       </form>
@@ -81,6 +99,7 @@ const resourceId = ref('')
 const businessJustification = ref('')
 const error = ref('')
 const loading = ref(false)
+const resourcesLoading = ref(false)
 
 onMounted(loadResources)
 
@@ -89,8 +108,16 @@ async function loadResources() {
     return
   }
 
-  const response = await api.listResources(session.state.token)
-  resources.value = response.items.filter((item) => item.isActive)
+  resourcesLoading.value = true
+  error.value = ''
+
+  try {
+    resources.value = await loadActiveResources(session.state.token)
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : 'Unable to load resources.'
+  } finally {
+    resourcesLoading.value = false
+  }
 }
 
 async function submit() {
@@ -114,6 +141,22 @@ async function submit() {
 function logout() {
   session.logout()
   void router.push('/login')
+}
+
+async function loadActiveResources(token: string) {
+  const pageSize = 100
+  let page = 1
+  let totalPages = 1
+  const items: ResourceItem[] = []
+
+  while (page <= totalPages) {
+    const response = await api.listResources(token, page, pageSize)
+    items.push(...response.items.filter((item) => item.isActive))
+    totalPages = Math.max(response.totalPages, 1)
+    page += 1
+  }
+
+  return items
 }
 </script>
 

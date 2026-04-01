@@ -35,6 +35,15 @@ select {
   font: inherit;
 }
 
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 3px solid rgba(154, 103, 0, 0.28);
+  outline-offset: 3px;
+}
+
 input,
 textarea,
 select {
@@ -58,6 +67,15 @@ textarea {
   width: 100%;
   border-collapse: collapse;
   margin-top: 20px;
+}
+
+.state-panel {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px dashed rgba(23, 51, 43, 0.18);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.7);
+  color: #445850;
 }
 
 .data-table th,

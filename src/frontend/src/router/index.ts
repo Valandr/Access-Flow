@@ -21,7 +21,8 @@ const router = createRouter({
     {
       path: '/',
       name: 'dashboard',
-      component: DashboardView
+      component: DashboardView,
+      meta: { roles: ['Manager', 'Admin'] }
     },
     {
       path: '/requests',
@@ -42,7 +43,7 @@ const router = createRouter({
       path: '/admin',
       name: 'admin',
       component: AdminPanelView,
-      meta: { role: 'Admin' }
+      meta: { roles: ['Admin'] }
     },
     {
       path: '/health',
@@ -59,21 +60,38 @@ const router = createRouter({
   ]
 })
 
+function readStoredRole(): string | null {
+  const rawUser = localStorage.getItem('accessflow.user')
+
+  if (!rawUser) {
+    return null
+  }
+
+  try {
+    const user = JSON.parse(rawUser) as { role?: string }
+    return user.role ?? null
+  } catch {
+    localStorage.removeItem('accessflow.user')
+    localStorage.removeItem('accessflow.token')
+    return null
+  }
+}
+
 router.beforeEach((to) => {
   const token = localStorage.getItem('accessflow.token')
-  const rawUser = localStorage.getItem('accessflow.user')
-  const user = rawUser ? (JSON.parse(rawUser) as { role?: string }) : null
+  const role = readStoredRole()
+  const allowedRoles = Array.isArray(to.meta.roles) ? (to.meta.roles as string[]) : []
 
   if (!to.meta.public && !token) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
 
-  if (to.meta.role && user?.role !== to.meta.role) {
-    return { name: 'dashboard' }
+  if (allowedRoles.length > 0 && !allowedRoles.includes(role ?? '')) {
+    return { name: role === 'Employee' ? 'requests' : 'dashboard' }
   }
 
   if (to.name === 'login' && token) {
-    return { name: 'dashboard' }
+    return { name: role === 'Employee' ? 'requests' : 'dashboard' }
   }
 
   return true

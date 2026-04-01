@@ -10,7 +10,10 @@
       </div>
 
       <nav class="nav">
-        <RouterLink to="/">
+        <RouterLink
+          v-if="showDashboard"
+          to="/"
+        >
           Dashboard
         </RouterLink>
         <RouterLink to="/requests">
@@ -84,6 +87,7 @@ defineEmits<{
 }>()
 
 const isAdmin = computed(() => props.user?.role === 'Admin')
+const showDashboard = computed(() => props.user?.role !== 'Employee')
 </script>
 
 <style scoped>
