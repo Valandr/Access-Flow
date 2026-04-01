@@ -2,7 +2,7 @@ using AccessFlow.Application.Abstractions;
 using AccessFlow.Infrastructure.Configuration;
 using AccessFlow.Infrastructure.Caching;
 using AccessFlow.Infrastructure.Persistence;
-using AccessFlow.Infrastructure.Persistence.SqlServer;
+using AccessFlow.Infrastructure.Persistence.Postgres;
 using AccessFlow.Infrastructure.Security;
 using AccessFlow.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +17,7 @@ public static class DependencyInjection
     {
         var options = new InfrastructureOptions
         {
-            SqlServerConnectionString = configuration.GetConnectionString("SqlServer") ?? string.Empty,
+            PostgresConnectionString = configuration.GetConnectionString("Postgres") ?? string.Empty,
             RedisConnectionString = configuration.GetConnectionString("Redis") ?? string.Empty,
             ApplyMigrationsOnStartup = bool.TryParse(configuration["Infrastructure:ApplyMigrationsOnStartup"], out var applyMigrationsOnStartup) && applyMigrationsOnStartup,
             SeedDemoData = !bool.TryParse(configuration["Infrastructure:SeedDemoData"], out var seedDemoData) || seedDemoData
@@ -25,14 +25,14 @@ public static class DependencyInjection
 
         services.AddSingleton(options);
 
-        if (string.IsNullOrWhiteSpace(options.SqlServerConnectionString))
+        if (string.IsNullOrWhiteSpace(options.PostgresConnectionString))
         {
-            throw new InvalidOperationException("ConnectionStrings:SqlServer must be configured.");
+            throw new InvalidOperationException("ConnectionStrings:Postgres must be configured.");
         }
 
         services.AddDbContext<AccessFlowDbContext>(dbOptions =>
         {
-            dbOptions.UseSqlServer(options.SqlServerConnectionString);
+            dbOptions.UseNpgsql(options.PostgresConnectionString);
         });
         services.AddScoped<AccessFlowDbInitializer>();
         services.AddDistributedMemoryCache();
@@ -45,10 +45,10 @@ public static class DependencyInjection
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddSingleton<IResourceCatalogCache, RedisResourceCatalogCache>();
-        services.AddScoped<IUserRepository, SqlUserRepository>();
-        services.AddScoped<IResourceRepository, SqlResourceRepository>();
-        services.AddScoped<IAccessRequestRepository, SqlAccessRequestRepository>();
-        services.AddScoped<IAuditLogRepository, SqlAuditLogRepository>();
+        services.AddScoped<IUserRepository, PostgresUserRepository>();
+        services.AddScoped<IResourceRepository, PostgresResourceRepository>();
+        services.AddScoped<IAccessRequestRepository, PostgresAccessRequestRepository>();
+        services.AddScoped<IAuditLogRepository, PostgresAuditLogRepository>();
 
         return services;
     }

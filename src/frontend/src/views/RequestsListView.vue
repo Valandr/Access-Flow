@@ -31,13 +31,38 @@
 
         <BaseButton
           variant="secondary"
+          :disabled="loading"
           @click="loadRequests"
         >
-          Refresh
+          {{ loading ? 'Refreshing...' : 'Refresh' }}
         </BaseButton>
       </div>
 
-      <table class="data-table">
+      <p
+        v-if="error"
+        class="error"
+      >
+        {{ error }}
+      </p>
+
+      <p
+        v-else-if="loading"
+        class="state-panel"
+      >
+        Loading requests...
+      </p>
+
+      <p
+        v-else-if="!requests.items.length"
+        class="state-panel"
+      >
+        No requests match the current filter.
+      </p>
+
+      <table
+        v-else
+        class="data-table"
+      >
         <thead>
           <tr>
             <th>Request</th>
@@ -102,6 +127,8 @@ const router = useRouter()
 const session = useSession()
 const statuses = ['Draft', 'Submitted', 'Approved', 'Rejected', 'Cancelled']
 const statusFilter = ref('')
+const loading = ref(false)
+const error = ref('')
 const requests = ref<PagedResult<AccessRequestItem>>({
   items: [],
   page: 1,
@@ -120,7 +147,16 @@ async function loadRequests(page = requests.value.page) {
     return
   }
 
-  requests.value = await api.listRequests(session.state.token, page, 10, statusFilter.value || undefined)
+  loading.value = true
+  error.value = ''
+
+  try {
+    requests.value = await api.listRequests(session.state.token, page, 10, statusFilter.value || undefined)
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : 'Unable to load requests.'
+  } finally {
+    loading.value = false
+  }
 }
 
 function changePage(page: number) {
@@ -168,5 +204,10 @@ function formatDate(value: string) {
 .pagination-actions {
   display: flex;
   gap: 10px;
+}
+
+.error {
+  margin: 0 0 16px;
+  color: #a12820;
 }
 </style>

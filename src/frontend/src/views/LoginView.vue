@@ -6,12 +6,14 @@
       </p>
       <h1>Requests, approvals and audit without the ceremony.</h1>
       <p>
-        Use one of the demo accounts to explore the MVP:
-        <strong>employee@accessflow.local</strong>,
-        <strong>manager@accessflow.local</strong>,
-        <strong>admin@accessflow.local</strong>.
+        Sign in with a provisioned account to explore request workflows, approvals and audit operations.
       </p>
-      <p>Passwords: <strong>Employee123!</strong>, <strong>Manager123!</strong>, <strong>Admin123!</strong>.</p>
+      <p>
+        For local seeded development only:
+        <strong>employee@accessflow.local / Employee123!</strong>,
+        <strong>manager@accessflow.local / Manager123!</strong>,
+        <strong>admin@accessflow.local / Admin123!</strong>.
+      </p>
     </section>
 
     <BaseCard>
@@ -49,7 +51,10 @@
           {{ error }}
         </p>
 
-        <BaseButton :disabled="loading">
+        <BaseButton
+          type="submit"
+          :disabled="loading"
+        >
           {{ loading ? 'Signing in...' : 'Login' }}
         </BaseButton>
       </form>
@@ -68,10 +73,11 @@ import { useSession } from '@/stores/session'
 
 const router = useRouter()
 const route = useRoute()
-const { login } = useSession()
+const session = useSession()
+const { login } = session
 
-const email = ref('employee@accessflow.local')
-const password = ref('Employee123!')
+const email = ref('')
+const password = ref('')
 const error = ref('')
 const loading = ref(false)
 
@@ -81,12 +87,17 @@ async function submit() {
 
   try {
     await login(email.value, password.value)
-    await router.push(String(route.query.redirect ?? '/'))
+    const redirect = String(route.query.redirect ?? (sessionRedirectPath()))
+    await router.push(redirect)
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Unable to login.'
   } finally {
     loading.value = false
   }
+}
+
+function sessionRedirectPath() {
+  return session.state.user?.role === 'Employee' ? '/requests' : '/'
 }
 </script>
 

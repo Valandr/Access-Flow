@@ -17,7 +17,7 @@ Le depot est deployable pour une exposition en ligne simple, avec des limites co
 - audit consultable
 - cache distribue optionnel pour les listes de ressources
 - frontend connecte a l'API
-- persistance SQL Server durable via EF Core
+- persistance PostgreSQL durable via EF Core
 - health checks `live`, `ready` et global
 - logs de requetes standardises
 - Dockerfiles backend et frontend
@@ -68,6 +68,16 @@ Points a renforcer:
 - alerting
 - runbooks
 
+## Position sur la reprise de donnees
+
+La bascule vers PostgreSQL est consideree comme une remise a zero assumee.
+
+Consequences:
+- aucune migration de donnees SQL Server -> PostgreSQL n'est fournie
+- un environnement existant doit etre reprovisionne sur une base PostgreSQL vide
+- les donnees seedées de developpement peuvent etre recreees localement, pas les donnees metier existantes
+- cette decision reste acceptable tant que le projet ne porte pas encore de donnees critiques a reprendre
+
 ## Checklist production
 
 - health checks actifs sur API, frontend et reverse proxy
@@ -93,6 +103,6 @@ Option 2:
 
 ## Decision
 
-Le depot peut servir de base de deploiement preprod et production legere avec stockage durable SQL Server.
+Le depot peut servir de base de deploiement preprod et production legere avec stockage durable PostgreSQL.
 
-La production avec donnees critiques doit rester conditionnee a l'ajout d'une persistance durable, de tests d'integration et d'une observabilite complete.
+La production avec donnees critiques doit rester conditionnee a des tests d'integration, une observabilite complete et une strategie explicite de reprise de donnees si une migration inter-base devient necessaire.

@@ -1,3 +1,4 @@
+using System.Security;
 using AccessFlow.Application.Abstractions;
 using AccessFlow.Application.AccessRequests;
 using AccessFlow.Application.Auth;
@@ -6,150 +7,112 @@ using AccessFlow.Application.Contracts;
 using AccessFlow.Application.Resources;
 using AccessFlow.Domain.Entities;
 using AccessFlow.Domain.Enums;
-using System.Security;
+using Xunit;
 
-var failures = new List<string>();
+namespace AccessFlow.Application.Tests;
 
-Run("AuthService returns user summary for valid credentials", async () =>
+public sealed class ApplicationServiceTests
 {
-    var hasher = new FakePasswordHasher();
-    var user = new UserAccount("admin@accessflow.local", "Alice Admin", UserRole.Admin, hasher.Hash("Admin123!"));
-    var service = new AuthService(new FakeUserRepository([user]), hasher);
-
-    var result = await service.LoginAsync(new LoginCommand("admin@accessflow.local", "Admin123!"), CancellationToken.None);
-
-    Assert(result.User.Email == "admin@accessflow.local", "The user email should match the repository.");
-    Assert(result.User.Role == UserRole.Admin, "The user role should match the repository.");
-});
-
-Run("AuthService rejects invalid credentials", async () =>
-{
-    var hasher = new FakePasswordHasher();
-    var user = new UserAccount("admin@accessflow.local", "Alice Admin", UserRole.Admin, hasher.Hash("Admin123!"));
-    var service = new AuthService(new FakeUserRepository([user]), hasher);
-
-    await ExpectThrowsAsync<UnauthorizedAccessException>(() =>
-        service.LoginAsync(new LoginCommand("admin@accessflow.local", "wrong-password"), CancellationToken.None));
-});
-
-Run("ResourceService reuses cached list and invalidates on mutation", async () =>
-{
-    var cache = new FakeResourceCatalogCache();
-    var auditRepository = new FakeAuditLogRepository();
-    var clock = new FakeClock();
-    var currentUser = FakeCurrentUser.Admin();
-    var repository = new FakeResourceRepository([
-        new Resource("CRM", "Sales CRM", "Customer lifecycle and contract visibility.", clock.UtcNow.UtcDateTime),
-        new Resource("PAYROLL", "Payroll", "Payroll processing and supporting controls.", clock.UtcNow.UtcDateTime)
-    ]);
-
-    var service = new ResourceService(repository, auditRepository, cache, clock, currentUser);
-
-    var first = await service.ListAsync(new PageQuery(1, 10), CancellationToken.None);
-    var second = await service.ListAsync(new PageQuery(1, 10), CancellationToken.None);
-
-    Assert(first.TotalCount == 2, "The initial list should contain two resources.");
-    Assert(repository.ListCalls == 1, "The second list call should be served from cache.");
-
-    await service.CreateAsync(new CreateResourceCommand("BI", "Analytics", "Business analytics workspace for reporting."), CancellationToken.None);
-
-    Assert(cache.InvalidateCalls == 1, "Mutations should invalidate the cache.");
-    Assert(auditRepository.Items.Count == 1, "Resource creation should be audited.");
-});
-
-Run("ResourceService requires an admin actor for writes", async () =>
-{
-    var service = new ResourceService(
-        new FakeResourceRepository([]),
-        new FakeAuditLogRepository(),
-        new FakeResourceCatalogCache(),
-        new FakeClock(),
-        FakeCurrentUser.Employee());
-
-    await ExpectThrowsAsync<SecurityException>(() =>
-        service.CreateAsync(new CreateResourceCommand("ERP", "ERP", "Enterprise platform used for finance operations."), CancellationToken.None));
-});
-
-Run("AccessRequestService loads related resources without assuming a 100-item catalog page", async () =>
-{
-    var employee = new UserAccount("employee@accessflow.local", "Ethan Employee", UserRole.Employee, "hash");
-    var targetResource = new Resource("TARGET", "Target resource", "Resource linked to the request under test.", DateTime.UtcNow);
-    var resources = Enumerable.Range(0, 150)
-        .Select(index => new Resource($"CODE{index:D3}", $"Resource {index}", "Catalog entry used for pagination coverage.", DateTime.UtcNow))
-        .Append(targetResource)
-        .ToArray();
-    var resourceRepository = new FakeResourceRepository(resources);
-
-    var request = new AccessRequest("AR-000150", employee.Id, targetResource.Id, "Need access to the target resource for reconciliation.", DateTime.UtcNow, UserRole.Employee);
-    request.FlushHistory();
-
-    var service = new AccessRequestService(
-        new FakeAccessRequestRepository([request]),
-        new FakeUserRepository([employee]),
-        resourceRepository,
-        new FakeAuditLogRepository(),
-        new FakeClock(),
-        new FakeCurrentUser
-        {
-            IsAuthenticated = true,
-            UserId = employee.Id.ToString(),
-            Email = employee.Email,
-            FullName = employee.FullName,
-            Role = employee.Role
-        });
-
-    var result = await service.ListAsync(new ListAccessRequestsQuery(new PageQuery(1, 10), null), CancellationToken.None);
-
-    Assert(result.Items.Single().ResourceId == targetResource.Id, "The related resource should be resolved by id.");
-    Assert(result.Items.Single().ResourceCode == targetResource.Code, "The DTO should include the requested resource.");
-    Assert(resourceRepository.ListCalls == 0, "Listing requests should not depend on a paged resource catalog fetch.");
-    Assert(resourceRepository.ListByIdsCalls == 1, "Listing requests should load only the related resources by id.");
-});
-
-if (failures.Count > 0)
-{
-    Console.Error.WriteLine("Application tests failed:");
-
-    foreach (var failure in failures)
+    [Fact]
+    public async Task AuthService_ReturnsUserSummaryForValidCredentials()
     {
-        Console.Error.WriteLine($" - {failure}");
+        var hasher = new FakePasswordHasher();
+        var user = new UserAccount("admin@accessflow.local", "Alice Admin", UserRole.Admin, hasher.Hash("Admin123!"));
+        var service = new AuthService(new FakeUserRepository([user]), hasher);
+
+        var result = await service.LoginAsync(new LoginCommand("admin@accessflow.local", "Admin123!"), CancellationToken.None);
+
+        Assert.Equal("admin@accessflow.local", result.User.Email);
+        Assert.Equal(UserRole.Admin, result.User.Role);
     }
 
-    return 1;
-}
+    [Fact]
+    public async Task AuthService_RejectsInvalidCredentials()
+    {
+        var hasher = new FakePasswordHasher();
+        var user = new UserAccount("admin@accessflow.local", "Alice Admin", UserRole.Admin, hasher.Hash("Admin123!"));
+        var service = new AuthService(new FakeUserRepository([user]), hasher);
 
-Console.WriteLine("Application tests passed.");
-return 0;
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            service.LoginAsync(new LoginCommand("admin@accessflow.local", "wrong-password"), CancellationToken.None));
+    }
 
-void Run(string name, Func<Task> test)
-{
-    try
+    [Fact]
+    public async Task ResourceService_ReusesCachedListAndInvalidatesOnMutation()
     {
-        test().GetAwaiter().GetResult();
-    }
-    catch (Exception exception)
-    {
-        failures.Add($"{name}: {exception.Message}");
-    }
-}
+        var cache = new FakeResourceCatalogCache();
+        var auditRepository = new FakeAuditLogRepository();
+        var clock = new FakeClock();
+        var currentUser = FakeCurrentUser.Admin();
+        var repository = new FakeResourceRepository([
+            new Resource("CRM", "Sales CRM", "Customer lifecycle and contract visibility.", clock.UtcNow.UtcDateTime),
+            new Resource("PAYROLL", "Payroll", "Payroll processing and supporting controls.", clock.UtcNow.UtcDateTime)
+        ]);
 
-static void Assert(bool condition, string message)
-{
-    if (!condition)
-    {
-        throw new Exception(message);
-    }
-}
+        var service = new ResourceService(repository, auditRepository, cache, clock, currentUser);
 
-static async Task ExpectThrowsAsync<TException>(Func<Task> action) where TException : Exception
-{
-    try
-    {
-        await action();
-        throw new Exception($"Expected {typeof(TException).Name} to be thrown.");
+        var first = await service.ListAsync(new PageQuery(1, 10), CancellationToken.None);
+        var second = await service.ListAsync(new PageQuery(1, 10), CancellationToken.None);
+
+        Assert.Equal(2, first.TotalCount);
+        Assert.Equal(first, second);
+        Assert.Equal(1, repository.ListCalls);
+
+        await service.CreateAsync(new CreateResourceCommand("BI", "Analytics", "Business analytics workspace for reporting."), CancellationToken.None);
+
+        Assert.Equal(1, cache.InvalidateCalls);
+        Assert.Single(auditRepository.Items);
     }
-    catch (TException)
+
+    [Fact]
+    public async Task ResourceService_RequiresAnAdminActorForWrites()
     {
+        var service = new ResourceService(
+            new FakeResourceRepository([]),
+            new FakeAuditLogRepository(),
+            new FakeResourceCatalogCache(),
+            new FakeClock(),
+            FakeCurrentUser.Employee());
+
+        await Assert.ThrowsAsync<SecurityException>(() =>
+            service.CreateAsync(new CreateResourceCommand("ERP", "ERP", "Enterprise platform used for finance operations."), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AccessRequestService_LoadsRelatedResourcesWithoutAssumingA100ItemCatalogPage()
+    {
+        var employee = new UserAccount("employee@accessflow.local", "Ethan Employee", UserRole.Employee, "hash");
+        var targetResource = new Resource("TARGET", "Target resource", "Resource linked to the request under test.", DateTime.UtcNow);
+        var resources = Enumerable.Range(0, 150)
+            .Select(index => new Resource($"CODE{index:D3}", $"Resource {index}", "Catalog entry used for pagination coverage.", DateTime.UtcNow))
+            .Append(targetResource)
+            .ToArray();
+        var resourceRepository = new FakeResourceRepository(resources);
+
+        var request = new AccessRequest("AR-000150", employee.Id, targetResource.Id, "Need access to the target resource for reconciliation.", DateTime.UtcNow, UserRole.Employee);
+        request.FlushHistory();
+
+        var service = new AccessRequestService(
+            new FakeAccessRequestRepository([request]),
+            new FakeUserRepository([employee]),
+            resourceRepository,
+            new FakeAuditLogRepository(),
+            new FakeClock(),
+            new FakeCurrentUser
+            {
+                IsAuthenticated = true,
+                UserId = employee.Id.ToString(),
+                Email = employee.Email,
+                FullName = employee.FullName,
+                Role = employee.Role
+            });
+
+        var result = await service.ListAsync(new ListAccessRequestsQuery(new PageQuery(1, 10), null), CancellationToken.None);
+
+        Assert.Equal(targetResource.Id, result.Items.Single().ResourceId);
+        Assert.Equal(targetResource.Code, result.Items.Single().ResourceCode);
+        Assert.Equal(0, resourceRepository.ListCalls);
+        Assert.Equal(1, resourceRepository.ListByIdsCalls);
     }
 }
 
@@ -320,13 +283,13 @@ file sealed class FakeResourceCatalogCache : IResourceCatalogCache
 
     public Task<PagedResult<ResourceDto>?> GetAsync(PageQuery pageQuery, CancellationToken cancellationToken)
     {
-        _items.TryGetValue(GetKey(pageQuery), out var result);
-        return Task.FromResult(result);
+        _items.TryGetValue(Key(pageQuery), out var value);
+        return Task.FromResult(value);
     }
 
     public Task SetAsync(PagedResult<ResourceDto> resources, CancellationToken cancellationToken)
     {
-        _items[GetKey(new PageQuery(resources.Page, resources.PageSize))] = resources;
+        _items[Key(new PageQuery(resources.Page, resources.PageSize))] = resources;
         return Task.CompletedTask;
     }
 
@@ -337,12 +300,12 @@ file sealed class FakeResourceCatalogCache : IResourceCatalogCache
         return Task.CompletedTask;
     }
 
-    private static string GetKey(PageQuery pageQuery) => $"{pageQuery.Page}:{pageQuery.PageSize}";
+    private static string Key(PageQuery pageQuery) => $"{pageQuery.Page}:{pageQuery.PageSize}";
 }
 
 file sealed class FakeClock : IClock
 {
-    public DateTimeOffset UtcNow { get; } = new(2026, 3, 30, 12, 0, 0, TimeSpan.Zero);
+    public DateTimeOffset UtcNow { get; } = DateTimeOffset.UtcNow;
 }
 
 file sealed class FakeCurrentUser : ICurrentUser

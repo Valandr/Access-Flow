@@ -3,9 +3,9 @@ using AccessFlow.Application.Common;
 using AccessFlow.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace AccessFlow.Infrastructure.Persistence.SqlServer;
+namespace AccessFlow.Infrastructure.Persistence.Postgres;
 
-public sealed class SqlAuditLogRepository(AccessFlowDbContext dbContext) : IAuditLogRepository
+public sealed class PostgresAuditLogRepository(AccessFlowDbContext dbContext) : IAuditLogRepository
 {
     public async Task AddAsync(AuditLogEntry entry, CancellationToken cancellationToken)
     {

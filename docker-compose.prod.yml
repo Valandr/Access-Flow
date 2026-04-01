@@ -43,7 +43,7 @@ services:
       RateLimiting__Login__QueueLimit: ${RATE_LIMIT_LOGIN_QUEUE_LIMIT:-0}
       Infrastructure__ApplyMigrationsOnStartup: ${Infrastructure__ApplyMigrationsOnStartup:-false}
       Infrastructure__SeedDemoData: ${Infrastructure__SeedDemoData:-false}
-      ConnectionStrings__SqlServer: ${ConnectionStrings__SqlServer}
+      ConnectionStrings__Postgres: ${ConnectionStrings__Postgres}
       ConnectionStrings__Redis: ${ConnectionStrings__Redis}
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://127.0.0.1:8080/health/ready"]
@@ -67,7 +67,7 @@ services:
       RateLimiting__Login__QueueLimit: ${RATE_LIMIT_LOGIN_QUEUE_LIMIT:-0}
       Infrastructure__ApplyMigrationsOnStartup: "false"
       Infrastructure__SeedDemoData: ${Infrastructure__SeedDemoData:-false}
-      ConnectionStrings__SqlServer: ${ConnectionStrings__SqlServer}
+      ConnectionStrings__Postgres: ${ConnectionStrings__Postgres}
       ConnectionStrings__Redis: ${ConnectionStrings__Redis}
     command: ["--migrate-only"]
 

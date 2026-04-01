@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using AccessFlow.API.Configuration;
 using AccessFlow.API.ErrorHandling;
@@ -19,10 +20,11 @@ namespace AccessFlow.API.Extensions;
 
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddApiServices(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddApiServices(this IServiceCollection services, IConfiguration configuration, IWebHostEnvironment environment)
     {
         var jwtOptions = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
         var loginRateLimitingOptions = configuration.GetSection(LoginRateLimitingOptions.SectionName).Get<LoginRateLimitingOptions>() ?? new LoginRateLimitingOptions();
+        jwtOptions.Validate(environment.EnvironmentName);
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, CurrentUser>();
@@ -83,7 +85,11 @@ public static class ServiceCollectionExtensions
             });
         });
 
-        services.AddControllers();
+        services.AddControllers()
+            .AddJsonOptions(options =>
+            {
+                options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+            });
         services.Configure<ApiBehaviorOptions>(options =>
         {
             options.InvalidModelStateResponseFactory = context =>
@@ -113,7 +119,7 @@ public static class ServiceCollectionExtensions
         services.AddEndpointsApiExplorer();
         services.AddHealthChecks()
             .AddCheck("self", () => HealthCheckResult.Healthy("API running"), tags: ["live"])
-            .AddDbContextCheck<AccessFlow.Infrastructure.Persistence.AccessFlowDbContext>("sqlserver", tags: ["ready"]);
+            .AddDbContextCheck<AccessFlow.Infrastructure.Persistence.AccessFlowDbContext>("postgres", tags: ["ready"]);
 
         return services;
     }

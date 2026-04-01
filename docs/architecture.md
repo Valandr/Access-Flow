@@ -6,7 +6,7 @@ AccessFlow reste organise en `Domain -> Application -> Infrastructure -> API`.
 
 ```text
 Vue SPA -> ASP.NET Core API -> Application -> Domain
-                             -> Infrastructure -> SQL Server via EF Core
+                             -> Infrastructure -> PostgreSQL via EF Core
 
 Docker Compose production -> Caddy edge -> Vue frontend + ASP.NET Core API
 ```
@@ -49,14 +49,14 @@ Les cas d'usage sont orchestres par:
 ## Infrastructure
 
 Le MVP s'appuie sur:
-- `AccessFlowDbContext` sur SQL Server
+- `AccessFlowDbContext` sur PostgreSQL
 - des repositories EF Core pour users, ressources, demandes, historique et audit
 - un seed optionnel de comptes demo et de ressources initiales
 - un hashage SHA-256 simple pour les credentials demo
 - un cache distribue optionnel pour la liste paginee des ressources
 - une sequence applicative persistee pour les numeros de demandes
 
-Cette couche isole le detail technique. SQL Server est maintenant le stockage principal sans remonter dans `Domain` ou `API`.
+Cette couche isole le detail technique. PostgreSQL est maintenant le stockage principal sans remonter dans `Domain` ou `API`.
 
 ## API
 
@@ -95,7 +95,7 @@ Le backend lit sa configuration via:
 - `RateLimiting__Login__QueueLimit`
 - `Infrastructure__SeedDemoData`
 - `API_CORS_ORIGINS`
-- `ConnectionStrings__SqlServer`
+- `ConnectionStrings__Postgres`
 - `ConnectionStrings__Redis`
 
 Le frontend lit:

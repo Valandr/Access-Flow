@@ -37,7 +37,9 @@
           >
           Active
         </label>
-        <BaseButton>{{ form.id ? 'Update' : 'Create' }}</BaseButton>
+        <BaseButton type="submit">
+          {{ form.id ? 'Update' : 'Create' }}
+        </BaseButton>
       </form>
 
       <table class="data-table">
