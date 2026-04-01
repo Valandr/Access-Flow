@@ -5,9 +5,9 @@ using AccessFlow.Domain.Entities;
 using AccessFlow.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
-namespace AccessFlow.Infrastructure.Persistence.SqlServer;
+namespace AccessFlow.Infrastructure.Persistence.Postgres;
 
-public sealed class SqlAccessRequestRepository(AccessFlowDbContext dbContext) : IAccessRequestRepository
+public sealed class PostgresAccessRequestRepository(AccessFlowDbContext dbContext) : IAccessRequestRepository
 {
     public async Task<string> NextRequestNumberAsync(CancellationToken cancellationToken)
     {

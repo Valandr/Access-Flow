@@ -1,11 +1,15 @@
 using System;
+using AccessFlow.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace AccessFlow.Infrastructure.Migrations;
 
-public partial class InitialSqlServerSchema : Migration
+[DbContext(typeof(AccessFlowDbContext))]
+[Migration("20260330223000_InitialPostgresSchema")]
+public partial class InitialPostgresSchema : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
     {
@@ -13,17 +17,17 @@ public partial class InitialSqlServerSchema : Migration
             name: "AccessRequests",
             columns: table => new
             {
-                Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                RequestNumber = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false),
-                EmployeeId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                ResourceId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                BusinessJustification = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                Status = table.Column<int>(type: "int", nullable: false),
-                CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
-                UpdatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
-                SubmittedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
-                ReviewedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
-                ReviewComment = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true)
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                RequestNumber = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
+                EmployeeId = table.Column<Guid>(type: "uuid", nullable: false),
+                ResourceId = table.Column<Guid>(type: "uuid", nullable: false),
+                BusinessJustification = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                Status = table.Column<int>(type: "integer", nullable: false),
+                CreatedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                UpdatedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                SubmittedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                ReviewedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                ReviewComment = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true)
             },
             constraints: table =>
             {
@@ -34,14 +38,14 @@ public partial class InitialSqlServerSchema : Migration
             name: "AuditLogs",
             columns: table => new
             {
-                Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                Action = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                EntityType = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                EntityId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                ActorUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                ActorRole = table.Column<int>(type: "int", nullable: false),
-                OccurredAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
-                Details = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: false)
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                Action = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                EntityType = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                EntityId = table.Column<Guid>(type: "uuid", nullable: false),
+                ActorUserId = table.Column<Guid>(type: "uuid", nullable: false),
+                ActorRole = table.Column<int>(type: "integer", nullable: false),
+                OccurredAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                Details = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: false)
             },
             constraints: table =>
             {
@@ -52,8 +56,8 @@ public partial class InitialSqlServerSchema : Migration
             name: "RequestNumberSequences",
             columns: table => new
             {
-                Name = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                NextValue = table.Column<int>(type: "int", nullable: false)
+                Name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                NextValue = table.Column<int>(type: "integer", nullable: false)
             },
             constraints: table =>
             {
@@ -64,13 +68,13 @@ public partial class InitialSqlServerSchema : Migration
             name: "Resources",
             columns: table => new
             {
-                Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                Code = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                Name = table.Column<string>(type: "nvarchar(120)", maxLength: 120, nullable: false),
-                Description = table.Column<string>(type: "nvarchar(400)", maxLength: 400, nullable: false),
-                IsActive = table.Column<bool>(type: "bit", nullable: false),
-                CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
-                UpdatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false)
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                Code = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                Name = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: false),
+                Description = table.Column<string>(type: "character varying(400)", maxLength: 400, nullable: false),
+                IsActive = table.Column<bool>(type: "boolean", nullable: false),
+                CreatedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                UpdatedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
             },
             constraints: table =>
             {
@@ -81,11 +85,11 @@ public partial class InitialSqlServerSchema : Migration
             name: "Users",
             columns: table => new
             {
-                Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                Email = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                FullName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                Role = table.Column<int>(type: "int", nullable: false),
-                PasswordHash = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false)
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                Email = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                FullName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                Role = table.Column<int>(type: "integer", nullable: false),
+                PasswordHash = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false)
             },
             constraints: table =>
             {
@@ -96,15 +100,15 @@ public partial class InitialSqlServerSchema : Migration
             name: "AccessRequestHistory",
             columns: table => new
             {
-                Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                AccessRequestId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                Action = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                PerformedByUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                PerformedByRole = table.Column<int>(type: "int", nullable: false),
-                OccurredAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
-                FromStatus = table.Column<int>(type: "int", nullable: false),
-                ToStatus = table.Column<int>(type: "int", nullable: false),
-                Comment = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true)
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                AccessRequestId = table.Column<Guid>(type: "uuid", nullable: false),
+                Action = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                PerformedByUserId = table.Column<Guid>(type: "uuid", nullable: false),
+                PerformedByRole = table.Column<int>(type: "integer", nullable: false),
+                OccurredAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                FromStatus = table.Column<int>(type: "integer", nullable: false),
+                ToStatus = table.Column<int>(type: "integer", nullable: false),
+                Comment = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true)
             },
             constraints: table =>
             {

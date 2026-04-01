@@ -2,7 +2,7 @@ namespace AccessFlow.Infrastructure.Configuration;
 
 public sealed class InfrastructureOptions
 {
-    public string SqlServerConnectionString { get; init; } = string.Empty;
+    public string PostgresConnectionString { get; init; } = string.Empty;
 
     public string RedisConnectionString { get; init; } = string.Empty;
 

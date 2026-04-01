@@ -2,9 +2,9 @@ using AccessFlow.Application.Abstractions;
 using AccessFlow.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace AccessFlow.Infrastructure.Persistence.SqlServer;
+namespace AccessFlow.Infrastructure.Persistence.Postgres;
 
-public sealed class SqlUserRepository(AccessFlowDbContext dbContext) : IUserRepository
+public sealed class PostgresUserRepository(AccessFlowDbContext dbContext) : IUserRepository
 {
     public async Task<UserAccount?> FindByEmailAsync(string email, CancellationToken cancellationToken)
     {

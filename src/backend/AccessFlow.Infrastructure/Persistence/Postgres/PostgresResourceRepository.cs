@@ -3,9 +3,9 @@ using AccessFlow.Application.Common;
 using AccessFlow.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace AccessFlow.Infrastructure.Persistence.SqlServer;
+namespace AccessFlow.Infrastructure.Persistence.Postgres;
 
-public sealed class SqlResourceRepository(AccessFlowDbContext dbContext) : IResourceRepository
+public sealed class PostgresResourceRepository(AccessFlowDbContext dbContext) : IResourceRepository
 {
     public async Task<Resource> AddAsync(Resource resource, CancellationToken cancellationToken)
     {
